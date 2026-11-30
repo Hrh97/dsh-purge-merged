@@ -3927,5 +3927,57 @@
         "flags": "g"
       }
     ]
+  },
+  {
+    "id": 112,
+    "name": "BROWSER_COOKIE_NAME_IGNORE_PORT",
+    "layer": "代码",
+    "layerEn": "Code",
+    "files": [
+      "client-connection"
+    ],
+    "surfaces": [],
+    "optional": true,
+    "softSettle": false,
+    "skipIfMarked": true,
+    "strictFiles": false,
+    "markers": [
+      "[dsh-purge] cookie-name-ignore-port"
+    ],
+    "markersAny": false,
+    "replacements": [
+      {
+        "kind": "string",
+        "chars": 64,
+        "lines": 1
+      }
+    ]
+  },
+  {
+    "id": 113,
+    "name": "HOST_MAX_HTTP_HEADER_SIZE",
+    "layer": "代码",
+    "layerEn": "Code",
+    "files": [
+      "desktop-shell"
+    ],
+    "surfaces": [
+      "desktop"
+    ],
+    "optional": true,
+    "softSettle": false,
+    "skipIfMarked": true,
+    "strictFiles": false,
+    "markers": [
+      "[dsh-purge] raise-host-header-limit"
+    ],
+    "markersAny": false,
+    "replacements": [
+      {
+        "kind": "string",
+        "chars": 21,
+        "lines": 1
+      }
+    ]
   }
 ]

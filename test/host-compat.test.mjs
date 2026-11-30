@@ -8,6 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { hostCompat, parseHostVersion } from "../lib/core.js";
 
+const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+
 function fakeHost(version) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "dshpurge-hostcompat-"));
   const pkgDir = path.join(root, "node_modules", "@deepseek-ai", "dsh");
@@ -81,5 +83,53 @@ test("宿主版本读不到时 known=false、ok=null", () => {
     assert.equal(r.level, "unknown");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// M3：engines.dsh 的语义范围与 dshCompat 声明层口径一致。
+// 注释说 dshReleases 是「实测清单」而非范围声明，测试把这条约定钉住：
+// dsh / engines.dsh 两处范围必须逐字相同；dshReleases 的键必须是合法 SemVer 且全在范围内。
+test("M3: engines.dsh 与 dshCompat.dsh 一致，dshReleases 全部落在范围内", () => {
+  const range = pkg.engines.dsh;
+  assert.equal(pkg.dshCompat.dsh, range, "两处范围声明必须逐字一致");
+  assert.ok(pkg.dshCompat.dshReleasesNote?.includes("实测"), "dshReleases 明确标注为实测清单");
+
+  // 不引第三方 semver：range 固定为 >=LOWER <UPPER-0，直接做 prerelease-aware 比较。
+  const m = range.match(/^>=(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))? <(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?$/);
+  assert.ok(m, `engines.dsh 形如 >=X <Y，实际 ${range}`);
+  const lower = { core: [+m[1], +m[2], +m[3]], pre: m[4] || null };
+  const upper = { core: [+m[5], +m[6], +m[7]], pre: m[8] || null };
+  const cmpCore = (a, b) => a.reduce((acc, n, i) => acc || Math.sign(n - b[i]), 0);
+  const cmpPre = (a, b) => {
+    if (a === b) return 0;
+    if (a === null) return 1;  // 正式版 > 其 prerelease
+    if (b === null) return -1;
+    const x = a.split("."); const y = b.split(".");
+    for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+      const l = x[i] ?? ""; const r = y[i] ?? "";
+      const ln = /^\d+$/.test(l); const rn = /^\d+$/.test(r);
+      const c = ln && rn ? Math.sign(Number(l) - Number(r)) : ln ? -1 : rn ? 1 : (l < r ? -1 : l > r ? 1 : 0);
+      if (c) return c;
+    }
+    return 0;
+  };
+  const inRange = (v) => {
+    const mm = String(v).match(/^(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?$/);
+    if (!mm) return false;
+    const cur = { core: [+mm[1], +mm[2], +mm[3]], pre: mm[4] || null };
+    return cmpCore(cur.core, lower.core) > 0
+      || (cmpCore(cur.core, lower.core) === 0 && cmpPre(cur.pre, lower.pre) >= 0)
+      ? (cmpCore(cur.core, upper.core) < 0 || (cmpCore(cur.core, upper.core) === 0 && cmpPre(cur.pre, upper.pre) < 0))
+      : false;
+  };
+  // 边界：下界含、上界不含，正式版与 prerelease 顺序正确
+  assert.equal(inRange("0.2.1-rc.2"), true, "下界含");
+  assert.equal(inRange("0.2.1-rc.1"), false, "低于下界");
+  assert.equal(inRange("0.2.2-rc.5"), true);
+  assert.equal(inRange("0.2.2"), true, "正式版 > 同版本 rc");
+  assert.equal(inRange("0.3.0-0"), false, "上界不含");
+  assert.equal(inRange("0.3.0"), false);
+  for (const v of Object.keys(pkg.dshCompat.dshReleases)) {
+    assert.equal(inRange(v), true, `dshReleases 的 ${v} 必须落在 engines 范围内`);
   }
 });

@@ -47,12 +47,17 @@ jobs:
             exit 1
           fi
           zip="dsh-purge-${version}.zip"
+          tgz="dsh-purge-${version}.tgz"
+          # 金鱼 L1：清单文件名带版本，多版本下载到同一目录时不会互相覆盖。
+          sums="SHA256SUMS-${version}.txt"
           if git rev-parse -q --verify "refs/tags/${tag}^{}" >/dev/null; then
             commit="$(git rev-parse "refs/tags/${tag}^{}")"
             git archive --format=zip --prefix="dsh-purge-${version}/" --output="$zip" "$commit"
+            git archive --format=tar.gz --prefix="dsh-purge-${version}/" --output="$tgz" "$commit"
             gh release create "$tag" --title "$tag" --notes-file release-notes.md
           else
             git archive --format=zip --prefix="dsh-purge-${version}/" --output="$zip" HEAD
+            git archive --format=tar.gz --prefix="dsh-purge-${version}/" --output="$tgz" HEAD
             args=(release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file release-notes.md)
             case "$version" in
               *beta*|*alpha*|*rc*) args+=(--prerelease) ;;
@@ -60,5 +65,8 @@ jobs:
             gh "${args[@]}"
           fi
           test -s "$zip"
-          gh release upload "$tag" "$zip" --clobber
+          test -s "$tgz"
+          # 吸收 ZXEB v1.1.77：release 同时出 .tgz + SHA256SUMS，校验口径统一。
+          sha256sum "$zip" "$tgz" > "$sums"
+          gh release upload "$tag" "$zip" "$tgz" "$sums" --clobber
           echo "published ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}"

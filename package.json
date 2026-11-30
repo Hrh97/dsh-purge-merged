@@ -105,7 +105,21 @@
     "@deepseek-ai/cordis": "^4.0.1"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=18",
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+  },
+  "dshCompat": {
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0",
+    "dshReleasesNote": "dshReleases 是实测通过的清单，不是兼容范围声明；未列出的版本按 dsh / engines.dsh 的范围判定",
+    "dshReleases": {
+      "0.2.1-rc.2": "compatible",
+      "0.2.1-rc.3": "compatible",
+      "0.2.1-rc.5": "compatible",
+      "0.2.2-rc.1": "compatible",
+      "0.2.2-rc.2": "compatible",
+      "0.2.2-rc.3": "compatible",
+      "0.2.2-rc.5": "compatible"
+    }
   },
   "dshTarget": "0.2.2-rc.5",
   "dshTargets": [

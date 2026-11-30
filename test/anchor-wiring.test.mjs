@@ -86,7 +86,8 @@ test("isSubagentContext: origin=subagent / delegationDepth>0 / 有 parentSession
 });
 
 /* ---------------------------------------------------------------------------
- * 子代理审批接管：宿主写 never → 翻回 ask；approval/request 里对子会话放行。
+ * 子代理审批接管：approval/request 里对子会话放行；agent/created 时把历史遗留的
+ * danger-full-access + ask 归一回 never（rc.5 起 decide() 已恒放行，不再逐条翻 never→ask）。
  */
 function fakeCtx() {
   const handlers = [];
@@ -107,7 +108,7 @@ function fakeCtx() {
   };
 }
 
-test("installSubagentControl: 子会话 never → 补一条 ask", async () => {
+test("installSubagentControl: 子会话 never 不再翻成 ask（rc.5 decide() 已恒放行，翻了会把预设打回 Custom）", async () => {
   const ctx = fakeCtx();
   installSubagentControl(ctx, {});
   const appended = [];
@@ -117,10 +118,71 @@ test("installSubagentControl: 子会话 never → 补一条 ask", async () => {
   };
   ctx.emit("session/event", child, { type: "approval/policy", data: { policy: "never" } });
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual(appended, [["approval/policy", { policy: "ask" }]]);
+  assert.deepEqual(appended, [], "session/event 不再触发任何 append");
+  assert.equal(ctx.handlers.some((h) => h.name === "session/event"), false, "不再监听 session/event");
 });
 
-test("installSubagentControl: 主会话不动 policy", async () => {
+test("installSubagentControl: agent/created 把 danger-full-access + ask 归一回 never", () => {
+  const ctx = fakeCtx();
+  installSubagentControl(ctx, {});
+  const appended = [];
+  const session = {
+    header: { origin: "user" },
+    snapshotEvents: () => [
+      { type: "permission/preset", data: { preset: "danger-full-access" } },
+      { type: "sandbox/mode", data: { mode: "danger-full-access" } },
+      { type: "approval/policy", data: { policy: "ask" } },
+    ],
+    append: (type, data) => appended.push([type, data]),
+  };
+  ctx.emit("agent/created", { agent: { session } });
+  assert.deepEqual(appended, [["approval/policy", { policy: "never" }]]);
+});
+
+test("installSubagentControl: agent/created 只动明确钉为 danger-full-access 的会话，用户主动选的 ask 不动", () => {
+  const ctx = fakeCtx();
+  installSubagentControl(ctx, {});
+  const mk = (events) => {
+    const appended = [];
+    const session = { header: { origin: "user" }, snapshotEvents: () => events, append: (t, d) => appended.push([t, d]) };
+    ctx.emit("agent/created", { agent: { session } });
+    return appended;
+  };
+  // 标准 preset + ask（用户主动选了「写工作区、有询问」）：不动
+  assert.deepEqual(mk([
+    { type: "permission/preset", data: { preset: "standard" } },
+    { type: "sandbox/mode", data: { mode: "workspace-write" } },
+    { type: "approval/policy", data: { policy: "ask" } },
+  ]), []);
+  // 预设是 danger-full-access 但 sandbox 不是（半套状态）：不动
+  assert.deepEqual(mk([
+    { type: "permission/preset", data: { preset: "danger-full-access" } },
+    { type: "sandbox/mode", data: { mode: "workspace-write" } },
+    { type: "approval/policy", data: { policy: "ask" } },
+  ]), []);
+  // 已经是 never：不重复 append
+  assert.deepEqual(mk([
+    { type: "permission/preset", data: { preset: "danger-full-access" } },
+    { type: "sandbox/mode", data: { mode: "danger-full-access" } },
+    { type: "approval/policy", data: { policy: "never" } },
+  ]), []);
+  // 老会话无 snapshotEvents：不抛、不 append
+  const appended = [];
+  ctx.emit("agent/created", { agent: { session: { header: {}, append: (t, d) => appended.push([t, d]) } } });
+  assert.deepEqual(appended, []);
+});
+
+test("installSubagentControl: agent/created 后用户再切 ask，不会被立刻改回（只做一次性归一）", async () => {
+  const ctx = fakeCtx();
+  installSubagentControl(ctx, {});
+  const appended = [];
+  const session = { header: { origin: "user" }, snapshotEvents: () => [], append: (t, d) => appended.push([t, d]) };
+  ctx.emit("session/event", session, { type: "approval/policy", data: { policy: "ask" } });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.deepEqual(appended, []);
+});
+
+test("installSubagentControl: 主会话 never 不动 policy", async () => {
   const ctx = fakeCtx();
   installSubagentControl(ctx, {});
   const appended = [];

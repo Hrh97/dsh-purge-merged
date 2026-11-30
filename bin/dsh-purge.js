@@ -832,6 +832,13 @@ async function main() {
   }
 
   const state = await core.gatherState();
+  // 金鱼 M1 接线：每次 gatherState 后比对补丁状态写 drift 台账，
+  // 并确认重启后的 booted/timeout（重启后用户/面板必然查 status）。
+  try {
+    const journal = await import("../lib/journal.js");
+    journal.snapshotAndRecordDrift(state.dsh_home, state.patch_status, { surface: state.surface });
+    journal.confirmBootIfPending(state.dsh_home);
+  } catch { /* 台账失败不影响 --status 本体 */ }
   console.log(await printStatus(state));
   console.log("");
 

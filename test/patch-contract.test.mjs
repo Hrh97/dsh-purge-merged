@@ -117,13 +117,16 @@ test("契约表统计与源码一致", () => {
   // 101 → 102：#109 QODER_QUEUE_FAST_FAIL_DEFAULTS（Qoder 适配器超时 env 缺省）带 marker。
   // 102 → 103：#110 MODEL_TRIGGER_LABEL_KEEP（模型触发器保留上次模型名）带 marker。
   // 103 → 104：#111 CLAUDE_STYLE_MODEL_ALIAS（claude-style 重绘模型按钮剥 -purge 别名）带 marker。
-  assert.equal(withMarkers, 104, "带 marker 的补丁数变了");
+  // 104 → 106：吸收 youki258/dsh-ungate #91/#92 → 本地 #112 BROWSER_COOKIE_NAME_IGNORE_PORT、
+  // #113 HOST_MAX_HTTP_HEADER_SIZE，均带 marker（[dsh-purge] cookie-name-ignore-port / raise-host-header-limit）。
+  assert.equal(withMarkers, 106, "带 marker 的补丁数变了");
   // 50 → 53：上面三条全部 optional。53 → 55：#92/#93 同为 optional。
   // 55 → 56：#103 同为 optional。56 → 58：#104/#105 同为 optional（宿主缺锚不算失败）。
   // 58 → 59：#107 同为 optional。59 → 60：#108 同为 optional。
   // 60 → 61：#109 同为 optional。61 → 62：#110 同为 optional。
   // 62 → 63：#111 同为 optional（claude-style 在 profile，可能未装，缺锚不算失败）。
-  assert.equal(contract.filter((entry) => entry.optional).length, 63, "optional 补丁数变了");
+  // 63 → 65：#112/#113 同为 optional（client-connection 包缺键 / 桌面壳锚点缺失都不算失败）。
+  assert.equal(contract.filter((entry) => entry.optional).length, 65, "optional 补丁数变了");
   const regex = contract.reduce((sum, entry) => sum + entry.replacements.filter((item) => item.kind === "regexp").length, 0);
   // 6 → 7：吸收上游 #188 后 #77（REWIND_DROP_SENT_ON_APPEND）从「写死 5 行 + rc.2 补丁行」
   // 两条字面量改成一条锚首尾 + 非贪婪窗口的正则，官方在中间插行也照样命中。
@@ -156,8 +159,10 @@ test("layer 分布稳定（新增补丁要显式更新这张表）", () => {
   // 64 → 65：#109 QODER_QUEUE_FAST_FAIL_DEFAULTS 落在代码层。
   // 65 → 66：#110 MODEL_TRIGGER_LABEL_KEEP 落在代码层。
   // 66 → 67：#111 CLAUDE_STYLE_MODEL_ALIAS 落在代码层。
+  // 67 → 69：#112 BROWSER_COOKIE_NAME_IGNORE_PORT（dsh-client-connection）与 #113 HOST_MAX_HTTP_HEADER_SIZE
+  // （桌面壳 host 子进程参数）均为代码层。
   assert.equal(counts.get("提示词|Prompt"), 27);
-  assert.equal(counts.get("代码|Code"), 67);
+  assert.equal(counts.get("代码|Code"), 69);
   assert.equal(counts.get("工具|Tools"), 8);
   assert.equal(counts.get("0.1.5 兼容|0.1.5"), 1);
   assert.equal(counts.get("0.2.0 兼容|0.2.0"), 2);
@@ -170,7 +175,9 @@ test("desktop-only 补丁恰好只有 11 条且都声明了 surfaces", () => {
   // 8 → 9：#103（#209 welcome cookie 清扫）同样只对桌面面生效。
   // 9 → 10：#108 DESKTOP_PURGE_RUNTIME_DEFAULTS（桌面壳根进程 env 缺省值）同样只对桌面面生效。
   // 10 → 11：#109 QODER_QUEUE_FAST_FAIL_DEFAULTS（Qoder 适配器超时 env 缺省，同根进程）同样只对桌面面生效。
-  assert.equal(desktop.length, 11);
+  // 11 → 12：#113 HOST_MAX_HTTP_HEADER_SIZE（桌面壳 spawn host 子进程的 node 参数）同样只对桌面面生效。
+  // 注意 #112 不在此列：它打的是 dsh-client-connection 包本体，web 面同样受益，不声明 surfaces。
+  assert.equal(desktop.length, 12);
 });
 
 // #106：官方 0.2.2-rc.1 的 prepareRequest() 把「agent/request 返回的 provider/model
