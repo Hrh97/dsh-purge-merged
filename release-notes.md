@@ -1,3 +1,27 @@
+# 1.3.2
+
+## 中文
+
+- 版本 **1.3.2**。吸收 community 1.8.13 之后 14 个未发版提交中的 6 项实质改动 + ZiDuNet 的 REA 按需策略。内核提示词正文未动（REA 段加在运行时独立注册的能力协议 section，不进 `default-prompt-inject.zh.md` 镜像，`npm run qoder:sync` 实测 already in sync，无需 Qoder / WorkBuddy 重打）。
+- **规则托管块（吸收上游 8ea44f4）**：`lib/rules.js` 整体换成托管块实现——`<!-- dsh-purge:rule:start -->` … `end -->` 标记 + `state.json` 记 `blockHash/target/created/separator`；`activate` 只追加或替换该段，`reset` 只移除该段，**段外用户全局指令逐字节保留**；`managedRange` 校验整块 sha256，被外部改过就拒绝写入并提示核对；`changeRule` 先规划后写入、逆序回滚；`validRuleId` 拒绝 `state`；`snapshot` 拒绝链接/非普通文件/非 UTF-8；`resolveInjectText` 的 pinned 分支补 `defaultOverrideHash` 判 `default`。同步改 `lib/index.js` 5 处文案、`client.js` 激活/保存确认框（新键 `rules.activate.confirm`）、新增 `test/rules-managed-block.test.mjs` 6 条。
+- **文件安全四连（吸收 fde6552 / ad9d0c6 / 6814d3b / 83a0379）**：`invalidateAsarProbes` 清作用域缓存 + 写路径写前写后各清一次（async 统一走 `routeAsyncWrite`）；新文件 `lib/checked-path.js`（`within`/`realDestination`，逐级解析最近存在祖先，处理 junction 与未创建后代），`lib/skills.js` 的 `pathsOverlap` 改用它并补「不能从技能自身导入」守卫；`atomicWriteSync` 加 `options {mode, beforeRename}`，`renameSyncWithRetry` 每次重试前重验；`revertAll` 拒绝不可读备份（`mode & 0o444` 为 0）。
+- **计分目标解析（吸收 ad9d0c6）**：`lib/redteam/score-rules.js` 新增 `splitAuthority`，只有 `[IPv6]:port` 才能带端口，剥掉 `user:pass@` userinfo，`serviceLabel` 对含 `@` 的 target 回退 `(未标注服务)`；补 2 条测试。
+- **drill 面板健壮性（吸收 #501 的 15ac711 + 27b44c7）**：查询加 seq 票号丢弃过期响应、失败清空旧数据；`pageError` 区分「未收到页面/重复同一页」；`count()` 安全计数，非安全整数显示 `—`；`pageKnown` 守卫翻页按钮；`busy` 时显示「正在刷新，仍显示上次结果…」；空态分「未收到列表/暂无记录/当前页没有」。
+- **REA 按需策略（吸收 ZiDuNet 752e6648）**：`lib/capability-protocol.js` 末尾新增小节——不预加载 `mcp__rea__load_tools`、先判断是否属逆向任务（列出 qualifying / non-qualifying）、最小加载、加载时说理由、纯讨论零工具。
+- 全套 `npm test` **599 tests / 597 pass / 2 预存失败**（`cookie-header-limit.test.mjs:101` 锚点对 rc.5 合成夹具、`leaf-inject.test.mjs:205` 读真实 `~/.dsh/prompt-inject.md` 骨架段已被镜像注入覆盖，两条均与本轮改动无关）。
+- **无需双线同步**：REA 段在 `lib/capability-protocol.js`（运行时独立 section），`npm run qoder:sync` 报 already in sync。
+
+## English
+
+- **1.3.2**. Absorbs 6 substantive changes from the 14 unreleased commits after community 1.8.13, plus ZiDuNet's on-demand REA policy. Core prompt body untouched (the REA section lives in the runtime capability-protocol section, not in the `default-prompt-inject.zh.md` mirror; `npm run qoder:sync` reports already in sync, so no Qoder / WorkBuddy reapply needed).
+- **Managed rule block (8ea44f4)**: `lib/rules.js` replaced with the managed-block implementation — `<!-- dsh-purge:rule:start -->` … `end -->` markers plus `blockHash/target/created/separator` in `state.json`; `activate` only appends or replaces that block, `reset` only removes it, **user global instructions outside the block stay byte-identical**; `managedRange` verifies the whole block's sha256 and refuses to write when it was edited elsewhere; `changeRule` plans all writes first and rolls back in reverse; `validRuleId` rejects `state`; `snapshot` rejects links/non-regular/non-UTF-8; `resolveInjectText`'s pinned branch now classifies `default` via `defaultOverrideHash`. Also updates 5 messages in `lib/index.js`, adds activate/save confirmations in `client.js` (new key `rules.activate.confirm`), and adds `test/rules-managed-block.test.mjs` (6 tests).
+- **Four file-safety fixes (fde6552 / ad9d0c6 / 6814d3b / 83a0379)**: `invalidateAsarProbes` clears the scoped cache and every write invalidates before and after (async goes through `routeAsyncWrite`); new `lib/checked-path.js` (`within`/`realDestination`, resolving the nearest existing ancestor, handling junctions and not-yet-created descendants), `lib/skills.js`'s `pathsOverlap` uses it plus a self-import guard on `installFlatFile`; `atomicWriteSync` takes `options {mode, beforeRename}`, `renameSyncWithRetry` revalidates on every retry; `revertAll` refuses unreadable backups (`mode & 0o444` zero).
+- **Scoring target parsing (ad9d0c6)**: `lib/redteam/score-rules.js` adds `splitAuthority`, so only `[IPv6]:port` carries a port, `user:pass@` userinfo is stripped, and `serviceLabel` falls back to `(未标注服务)` for targets containing `@`; 2 new tests.
+- **Drill panel robustness (#501, 15ac711 + 27b44c7)**: a seq ticket drops stale responses and failures clear the previous data; `pageError` distinguishes "page not received" from "same page returned twice"; `count()` shows `—` for non-safe integers; `pageKnown` gates the pager; busy shows "正在刷新，仍显示上次结果…"; empty states distinguish missing list / empty library / empty page.
+- **On-demand REA policy (ZiDuNet 752e6648)**: `lib/capability-protocol.js` gains a section — no `mcp__rea__load_tools` preloading, qualify the task first (with explicit qualifying/non-qualifying lists), load the minimum, state the reason, zero tools for pure discussion.
+- Full `npm test`: **599 tests / 597 pass / 2 pre-existing failures** (`cookie-header-limit.test.mjs:101` synthetic rc.5 anchor, `leaf-inject.test.mjs:205` reading the real `~/.dsh/prompt-inject.md` whose skeleton was replaced by the mirror injection) — both unrelated to this round.
+- **No dual-channel sync needed**: the REA section is in `lib/capability-protocol.js` (a separate runtime section); `npm run qoder:sync` reports already in sync.
+
 # 1.3.1
 
 ## 中文

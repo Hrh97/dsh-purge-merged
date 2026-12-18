@@ -67,3 +67,18 @@ test("applyScoreCaps 规则上限累计封顶", () => {
   assert.equal(byId[2].capped, true);
   assert.equal(byId[2].capped_reason_kind, "cap");
 });
+
+test("parseTargetPort IPv6 字面量与 userinfo（上游 #513）", () => {
+  assert.equal(parseTargetPort("http://[::1]:8080/x"), 8080);
+  assert.equal(parseTargetPort("[2001:db8::1]:443"), 443);
+  assert.equal(parseTargetPort("http://[2001:db8::1]/x"), null);
+  assert.equal(parseTargetPort("http://user:pass@h:8080/"), 8080);
+  assert.equal(parseTargetPort("http://user@h/x"), null);
+  assert.equal(parseTargetPort("http://[::1]:99999/"), null);
+});
+
+test("scoreServiceKey 剥掉 userinfo、保留 IPv6 方括号", () => {
+  assert.equal(scoreServiceKey({ target: "http://user:pass@h:8080/" }), "th:8080");
+  assert.equal(scoreServiceKey({ target: "http://[2001:db8::1]:8080/x" }), "t[2001:db8::1]:8080");
+  assert.equal(scoreServiceKey({ target: "http://[2001:db8::1]/x" }), "t[2001:db8::1]:80");
+});

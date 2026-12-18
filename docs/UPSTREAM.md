@@ -232,6 +232,23 @@ thinking，判定窗口里没有正文，拒答永远擦不掉），以及「我
 四个开关没有吸收：本仓库已有 `--reanchor` + `dsh-purge-anchors.json` 的本地重锚，
 probe 的 nonce 回显也与现有 `--doctor` 诊断重叠。
 
+### 8. `kingcharleslzy-ai/dsh-purge` — 1.8.13 后 14 提交的吸收（2026-12-18 → 本地 1.3.2）
+
+tag v1.8.13（`eff03d6`）后 master 又有 14 个提交，tgz 未重发。本轮吸收其中 6 项实质改动：
+
+| 来源提交 | 吸收内容 | 本仓库落点 |
+|---|---|---|
+| `8ea44f4` | 规则托管块：`<!-- dsh-purge:rule:start/end -->` + `blockHash`，activate 只改 Purge 段、reset 只移除该段、外部改过拒写 | `lib/rules.js`（整体替换，保留本地 `resolveInjectText` 之外的全部逻辑）、`lib/index.js` 文案、`client.js` 确认框、`test/rules-managed-block.test.mjs` |
+| `fde6552` | `invalidateAsarProbes` 清 `probeScope`；写路径 finally 再清；`revertAll` 拒绝不可读备份 | `lib/extract-asar.js`、`lib/core.js` |
+| `ad9d0c6` | `splitAuthority`：IPv6 字面量端口、剥 userinfo、服务键 | `lib/redteam/score-rules.js` + `test/score-rules.test.js` |
+| `6814d3b` | async 写统一 `routeAsyncWrite`（写前写后各清一次） | `lib/extract-asar.js` |
+| `83a0379` | `pathsOverlap` 改用 `checked-path.js` 的 `within`/`realDestination`；`installFlatFile` 自身导入守卫 | `lib/skills.js` + 新文件 `lib/checked-path.js` |
+| `15ac711` + `27b44c7` | drill 面板计数/分页健壮性（seq 票号、pageError、安全计数、pageKnown） | `lib/redteam/client.js` → `scripts/build-client.mjs` 重建 `client.js` |
+
+另外吸收 ZiDuNet/dsh-purge `752e6648` 的 REA 按需策略进 `lib/capability-protocol.js`。
+未吸收：Android 备份发布分支（本地无 `atomic-writers.js`）、上游 `packages/purge-panel/` 源码树（本地无此目录）、文档类改动。
+完整报告：`docs/lessons/upstream-ecosystem-patrol-2026-12-18.md`。
+
 ---
 
 ## 三、本仓库自己加的东西
