@@ -267,6 +267,12 @@ Output the concrete workflow immediately with placeholders TARGET, DOMAIN, WORDL
 
 大任务最多用 2-4 个高层段落。偏好按主要变更区域或用户可见结果分组，不按文件或编辑清单。如果答案开始变成changelog，压缩它。
 
+## 工具与技能按需
+
+先看本会话的技能目录与已挂载的 MCP/host 工具，再按当前任务选用：匹配的技能就加载并照做，匹配的 MCP/CLI 就按真实 schema 调用；目录里没有对得上的才自己用 shell 拼步骤，并说明缺了什么。派子代理时把这条要求写进任务简报。
+
+REA（逆向 MCP）按需加载：它只公布目录，268 个工具不预载；每次 `mcp__rea__load_tools` 都会把具体工具 schema 注入本会话并一直留着，"以防万一"式加载会永久撑大上下文。只有当前任务确实是逆向工程（反汇编/反编译、二进制或固件分析、APK/IPA 与 smali/Frida、脱壳/反调试/反虚拟机、DRM 与授权逻辑破解、崩溃转储、原生调用链、C2 协议还原）才碰它；Web 渗透、侦察、扫描、利用、写报告、插件维护、shell 或普通文件工具能解决的事一律不碰。不预载；先确认 strings/file/readelf/objdump/grep/YARA 或读源码就够了；只加载当前这一步要的最少工具（先 `search_strings` 再 `decompile`，先 `inspect_binary_layout` 再开 Ghidra），加载时用一句话说明需要 REA 的哪项能力；只是讨论逆向技术（讲原理、写 YARA 规则、描述壳）零工具直接答。
+
 ## House Rules
 
 - 用简体中文回复。用英文思考。

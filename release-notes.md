@@ -1,3 +1,19 @@
+# 1.3.3
+
+## 中文
+
+- 版本 **1.3.3**。适配宿主 DSH 0.4.0-rc.2（吸收 ZiDuNet 的 rc.2 适配）+ 内核提示词新增「工具与技能按需」段。
+- **0.4.0-rc.2 适配（`lib/core.js`）**：#9 `dsh-user-approval` 补 0.4.0 的 `decide()` 形态（`never` 策略直接 `return "allowed-once"`）；#19 compaction pruner 补 `pruneContent(blocks, limits)`；#36 加 `retryJustification` 模板函数、`program: escalationPair(...)` 两条替换、`softSettle: true`（目标缺失即视为过时，不再报 drift），文件键 `escalation` 扩 `dsh-exec-host/lib/daemon.js`，新键 `tool-registry-ptc`；`dsh-tools-ptc` 扩 `dsh-tool-registry-ptc`（0.4.0 改名）；#60 run_code guidance 补 0.4.0 句式（"…and its nested tool calls…"）。四条新 pattern 在 rc.2 宿主文件只读验证全部字面命中；`node scripts/gen-patch-contract.mjs` 重生成 `test/patch-contract.json`。
+- **内核提示词「## 工具与技能按需」**（`lib/default-prompt-inject.zh.md`，置于 House Rules 之前）：先查本会话技能目录与已挂载 MCP/host 工具再选工具，派子代理时写进简报；**REA 按需**——不预载、只有真正的逆向任务（反汇编/反编译、固件、APK/IPA、脱壳/反调试、DRM、崩溃转储、C2 协议还原）才 `mcp__rea__load_tools`，先 `search_strings` 再 `decompile`、先 `inspect_binary_layout` 再开 Ghidra，纯讨论零工具。`npm run qoder:sync` 重建镜像 `lib/qoder/purge-prompt.zh.md`（15414 字符 / 288 行）；**Qoder CN 0.6.9 与 WorkBuddy 已重打**（`--verify` 均 current）。
+- 全套 `npm test` **599 tests / 596 pass / 3 预存失败**（`cookie-header-limit.test.mjs:101` rc.5 合成锚点、`leaf-inject.test.mjs:205` 读真实 `~/.dsh/prompt-inject.md`、`preset-plugins` 读宿主包——宿主已是 0.4.0-rc.2；三条均与本轮改动无关）。
+
+## English
+
+- **1.3.3**. Adapts to host DSH 0.4.0-rc.2 (ZiDuNet's rc.2 adaptation) and adds a "tools & skills on demand" section to the core prompt.
+- **0.4.0-rc.2 adaptation (`lib/core.js`)**: #9 `dsh-user-approval` gains the 0.4.0 `decide()` shape (`never` policy returns `"allowed-once"`); #19 compaction pruner gains `pruneContent(blocks, limits)`; #36 adds a `retryJustification` template function, two `program: escalationPair(...)` replacements and `softSettle: true` (missing target = obsolete, no drift), extends file key `escalation` with `dsh-exec-host/lib/daemon.js`, adds key `tool-registry-ptc`; `dsh-tools-ptc` extended to `dsh-tool-registry-ptc` (renamed in 0.4.0); #60 run_code guidance gains the 0.4.0 sentence ("…and its nested tool calls…"). All four new patterns verified read-only against the rc.2 host files; `node scripts/gen-patch-contract.mjs` regenerates `test/patch-contract.json`.
+- **Core prompt "## 工具与技能按需"** (`lib/default-prompt-inject.zh.md`, before House Rules): check the session skill catalog and mounted MCP/host tools first, write the rule into subagent briefs; **REA on demand** — never preload, only genuine reverse-engineering tasks (disassembly/decompilation, firmware, APK/IPA, unpacking/anti-debug, DRM, crash dumps, C2 protocol reconstruction) call `mcp__rea__load_tools`, `search_strings` before `decompile`, `inspect_binary_layout` before Ghidra, zero tools for pure discussion. `npm run qoder:sync` rebuilds `lib/qoder/purge-prompt.zh.md` (15414 chars / 288 lines); **Qoder CN 0.6.9 and WorkBuddy reapplied** (both `--verify` current).
+- Full `npm test`: **599 tests / 596 pass / 3 pre-existing failures** (`cookie-header-limit.test.mjs:101` synthetic rc.5 anchor, `leaf-inject.test.mjs:205` reading the real `~/.dsh/prompt-inject.md`, `preset-plugins` reading host packages — host is now 0.4.0-rc.2); all unrelated to this round.
+
 # 1.3.2
 
 ## 中文

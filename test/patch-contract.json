@@ -564,6 +564,11 @@
         "kind": "string",
         "chars": 77,
         "lines": 2
+      },
+      {
+        "kind": "string",
+        "chars": 169,
+        "lines": 4
       }
     ]
   },
@@ -865,6 +870,11 @@
         "kind": "string",
         "chars": 134,
         "lines": 3
+      },
+      {
+        "kind": "string",
+        "chars": 211,
+        "lines": 4
       }
     ]
   },
@@ -1522,11 +1532,12 @@
       "tool-fs",
       "escalation",
       "tool-bash",
-      "tool-pwsh"
+      "tool-pwsh",
+      "tool-registry-ptc"
     ],
     "surfaces": [],
     "optional": true,
-    "softSettle": false,
+    "softSettle": true,
     "skipIfMarked": false,
     "strictFiles": false,
     "markers": [
@@ -1563,6 +1574,16 @@
       {
         "kind": "string",
         "chars": 99,
+        "lines": 1
+      },
+      {
+        "kind": "string",
+        "chars": 212,
+        "lines": 1
+      },
+      {
+        "kind": "string",
+        "chars": 251,
         "lines": 1
       }
     ]
@@ -2757,6 +2778,11 @@
       {
         "kind": "string",
         "chars": 33,
+        "lines": 1
+      },
+      {
+        "kind": "string",
+        "chars": 284,
         "lines": 1
       }
     ]
